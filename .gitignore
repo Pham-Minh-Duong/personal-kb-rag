@@ -1,5 +1,12 @@
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
 chroma_db/
+chroma_data/
 .env
 .DS_Store
+*.log

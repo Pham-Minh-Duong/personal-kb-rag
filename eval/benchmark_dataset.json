@@ -1,0 +1,85 @@
+{
+  "description": "Curated bilingual (Vietnamese & English) evaluation dataset for comparing Dense vs BM25 vs Hybrid (RRF) retrieval.",
+  "documents": [
+    {
+      "id": "kb_docker",
+      "source": "docker_notes.md",
+      "text": "Docker Compose điều phối nhiều container như FastAPI và ChromaDB trên cùng mạng nội bộ. Sử dụng healthcheck với service_healthy để đảm bảo cơ sở dữ liệu khởi động xong trước khi ứng dụng web kết nối. Lệnh docker compose up -d --build dùng để dựng lại image và chạy nền."
+    },
+    {
+      "id": "kb_ollama",
+      "source": "ollama_local_llm.md",
+      "text": "Ollama cho phép chạy mô hình ngôn ngữ lớn hoàn toàn cục bộ như llama3.2 và mô hình nhúng nomic-embed-text mà không tốn chi phí API bên ngoài. Endpoint /api/generate hỗ trợ streaming từng token qua JSON lines, trong khi /api/embed nhận danh sách văn bản để tạo vector."
+    },
+    {
+      "id": "kb_rag_rrf",
+      "source": "hybrid_retrieval.md",
+      "text": "Hybrid retrieval kết hợp tìm kiếm ngữ nghĩa bằng dense vector (cosine similarity trong ChromaDB) và tìm kiếm từ khóa thưa BM25. Hai bảng xếp hạng được hợp nhất bằng thuật toán Reciprocal Rank Fusion (RRF) theo công thức 1 / (k + rank), giúp cải thiện độ phủ cả với thuật ngữ chính xác lẫn câu hỏi diễn đạt lại."
+    },
+    {
+      "id": "kb_chunking",
+      "source": "chunking_guide.md",
+      "text": "Chiến lược cắt văn bản (chunking) với chunk_size=500 và chunk_overlap=80 giúp giữ trọn ngữ cảnh giữa các đoạn kế tiếp nhau. Tránh cắt giữa câu bằng cách ưu tiên ranh giới đoạn văn, dấu chấm câu và khoảng trắng."
+    },
+    {
+      "id": "kb_dedup",
+      "source": "ingestion_pipeline.md",
+      "text": "Pipeline nạp tài liệu hỗ trợ định dạng .docx (đoạn văn và bảng), .pdf (từng trang kèm số trang), .txt và .md. Mỗi tệp được băm bằng mã SHA-256 để tạo doc_id tất định và bỏ qua bản sao trùng lặp khi upload lại."
+    },
+    {
+      "id": "kb_err_409",
+      "source": "api_errors.md",
+      "text": "Mã lỗi HTTP 409 Conflict xảy ra khi hai yêu cầu cập nhật cùng một bản ghi đồng thời gây sai lệch phiên bản (optimistic locking). Giải pháp là đọc lại version mới nhất và thử lại giao dịch. Mã lỗi E-DB-4091 xuất hiện riêng khi xung đột lock hàng trong MySQL InnoDB."
+    },
+    {
+      "id": "kb_err_413",
+      "source": "upload_limits.md",
+      "text": "Endpoint /documents/upload kiểm tra dung lượng tệp tối đa theo biến MAX_UPLOAD_MB (mặc định 20 MB). Nếu tệp vượt giới hạn, hệ thống trả về mã HTTP 413 Payload Too Large; nếu định dạng không được hỗ trợ thì trả về HTTP 400 Bad Request."
+    },
+    {
+      "id": "kb_jwt",
+      "source": "auth_security.md",
+      "text": "Hệ thống xác thực an toàn nên giữ access token ngắn hạn (15 phút) trong bộ nhớ và dùng refresh token lưu ở cookie HttpOnly kèm cờ SameSite=Lax và cơ chế rotation. Không lưu token dài hạn trong localStorage để giảm rủi ro XSS."
+    },
+    {
+      "id": "kb_vietnamese_tools",
+      "source": "Các công nghệ.docx",
+      "text": "Một số công nghệ tôi đã tải và biết qua: VS code, Antigravity IDE, Miniconda, Docker, Bruno, Ollama (Local LLM)."
+    },
+    {
+      "id": "kb_eval_metrics",
+      "source": "rag_evaluation.md",
+      "text": "Để đo chất lượng bước truy xuất trong hệ thống RAG, các chỉ số phổ biến gồm Hit@k (tỷ lệ truy vấn có ít nhất một tài liệu đúng trong top-k), Recall@k (tỷ lệ tài liệu liên quan được tìm thấy) và MRR (Mean Reciprocal Rank - trung bình nghịch đảo thứ hạng của kết quả đúng đầu tiên)."
+    },
+    {
+      "id": "kb_refusal",
+      "source": "anti_hallucination.md",
+      "text": "Cơ chế kiểm soát ảo giác (anti-hallucination) sử dụng ngưỡng điểm liên quan tối thiểu MIN_RELEVANCE_SCORE. Khi không có đoạn văn bản nào đạt ngưỡng, hệ thống chủ động từ chối trả lời thay vì để mô hình ngôn ngữ tự suy đoán thông tin."
+    },
+    {
+      "id": "kb_sse",
+      "source": "streaming_api.md",
+      "text": "Endpoint /chat/stream sử dụng Server-Sent Events (SSE) để gửi kết quả theo thứ tự: sự kiện citations (nguồn trích dẫn và điểm số), tiếp theo là từng sự kiện token khi LLM sinh văn bản, và cuối cùng là sự kiện done kèm tổng thời gian xử lý."
+    }
+  ],
+  "queries": [
+    {"query": "Làm sao đảm bảo ChromaDB khởi động xong trước khi FastAPI kết nối?", "relevant": ["kb_docker"]},
+    {"query": "Lệnh docker compose nào để build lại image và chạy ngầm?", "relevant": ["kb_docker"]},
+    {"query": "Ollama chạy model nào để tạo vector embedding cục bộ?", "relevant": ["kb_ollama"]},
+    {"query": "What local endpoint does Ollama use for streaming tokens?", "relevant": ["kb_ollama"]},
+    {"query": "Công thức hợp nhất Reciprocal Rank Fusion là gì?", "relevant": ["kb_rag_rrf"]},
+    {"query": "How does combining dense vectors and keyword search improve RAG?", "relevant": ["kb_rag_rrf"]},
+    {"query": "Nên chọn chunk_size và chunk_overlap bao nhiêu để giữ ngữ cảnh?", "relevant": ["kb_chunking"]},
+    {"query": "Cơ chế chống nạp trùng tài liệu khi upload lại hoạt động thế nào?", "relevant": ["kb_dedup"]},
+    {"query": "Hệ thống hỗ trợ đọc những định dạng tệp nào?", "relevant": ["kb_dedup"]},
+    {"query": "Mã lỗi E-DB-4091 nghĩa là gì?", "relevant": ["kb_err_409"]},
+    {"query": "Khi hai request sửa cùng một record thì server trả lỗi HTTP nào?", "relevant": ["kb_err_409"]},
+    {"query": "Upload file lớn hơn 20MB bị trả về mã lỗi bao nhiêu?", "relevant": ["kb_err_413"]},
+    {"query": "Tai sao khong nen luu token dai han trong localStorage?", "relevant": ["kb_jwt"]},
+    {"query": "Những công nghệ và IDE nào được liệt kê trong ghi chú cá nhân?", "relevant": ["kb_vietnamese_tools"]},
+    {"query": "Bruno va Miniconda co nam trong danh sach cong cu da cai khong?", "relevant": ["kb_vietnamese_tools"]},
+    {"query": "Giải thích chỉ số MRR và Hit@k khi đánh giá RAG", "relevant": ["kb_eval_metrics"]},
+    {"query": "Cơ chế ngăn LLM bịa thông tin khi tài liệu không liên quan", "relevant": ["kb_refusal"]},
+    {"query": "Thứ tự các event trong API streaming SSE của hệ thống là gì?", "relevant": ["kb_sse"]}
+  ]
+}

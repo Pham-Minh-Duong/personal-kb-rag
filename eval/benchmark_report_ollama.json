@@ -1,0 +1,31 @@
+{
+  "dataset": "benchmark_dataset.json",
+  "num_documents": 12,
+  "num_queries": 18,
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "top_k": 3,
+  "results": {
+    "dense": {
+      "hit_at_1": 0.8333,
+      "hit_at_3": 0.9444,
+      "recall_at_3": 0.9444,
+      "mrr": 0.8796,
+      "avg_latency_ms": 813.48
+    },
+    "bm25": {
+      "hit_at_1": 0.8333,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 0.9167,
+      "avg_latency_ms": 0.49
+    },
+    "hybrid": {
+      "hit_at_1": 0.8333,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 0.9074,
+      "avg_latency_ms": 126.67
+    }
+  }
+}
