@@ -53,6 +53,12 @@ def test_health_and_ready():
         assert body["status"] == "ok"
         assert body["ollama_reachable"] is True
         assert client.get("/ready").status_code == 200
+        ui = client.get("/")
+        assert ui.status_code == 200
+        assert "view-lab" in ui.text
+        models = client.get("/models")
+        assert models.status_code == 200
+        assert "models" in models.json()
 
 
 def test_upload_dedup_search_chat_and_delete():
