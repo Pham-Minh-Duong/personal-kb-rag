@@ -1,19 +1,23 @@
 # Personal Knowledge Base RAG (v2.0)
 
-A **local-first, privacy-preserving Retrieval-Augmented Generation (RAG)** service for Vietnamese and multilingual documents. Built with **FastAPI**, **ChromaDB**, **Vietnamese-aware BM25**, **Reciprocal Rank Fusion (RRF)**, **Ollama**, and a built-in single-page **Web UI** with streaming SSE answers and inline source citations.
+A **local-first, privacy-preserving Retrieval-Augmented Generation (RAG)** service for Vietnamese and multilingual documents. Built with **FastAPI**, **ChromaDB**, **Vietnamese-aware BM25**, **Reciprocal Rank Fusion (RRF)**, **Ollama**, and a polished 3-tab **Web UI Dashboard** with streaming SSE answers, inline clickable citations, and a Retrieval Comparison Lab.
 
 > **100% local:** document embeddings, hybrid indexing, and LLM generation run on your machine with zero external API fees or data egress.
 
 ---
 
-## Key Upgrades in v2.0
+## Key Features
 
 - **Hybrid Retrieval (Dense + BM25 + RRF):** Combines ChromaDB cosine similarity with a positive-IDF Okapi BM25 index (including Vietnamese diacritic folding for accent-free queries) fused via **Reciprocal Rank Fusion (`1 / (k + rank)`)**.
-- **Grounded Answers & Anti-Hallucination Gate:** Every response carries numbered inline citations (`[1]`, `[2]`, ...) linked to source file, optional PDF page, chunk index, and retrieval scores. Queries below the relevance threshold trigger a deterministic refusal instead of letting the LLM fabricate answers.
+- **Grounded Answers & Anti-Hallucination Gate:** Every response carries numbered inline citations (`[1]`, `[2]`, ...) linked to source file, optional PDF page, chunk index, and retrieval scores (`dense`, `bm25`, `rrf`). Queries below the relevance threshold trigger a deterministic refusal instead of letting the LLM fabricate answers.
 - **Multi-Format Ingestion + SHA-256 Deduplication:** Parses `.docx` (paragraphs + tables), `.pdf` (page-by-page metadata), `.txt`, and `.md` with word-boundary-aware overlapping chunks and deterministic `doc_id` hashes to skip duplicate uploads.
-- **Lifecycle Management & Streaming API:** Cached lifespan initialization (fixes per-request model reload overhead), REST endpoints for upload/list/delete/reindex/search, and **Server-Sent Events (`/chat/stream`)** streaming citations → tokens → completion timing.
-- **Built-In Web UI (`/`):** Dark-mode single-page interface with drag-and-drop upload, document library management, retrieval mode switcher (`hybrid` / `dense` / `bm25`), top-K control, streaming toggle, latency badges, and expandable citation cards.
-- **Evaluation Harness, Tests & CI:** Reproducible retrieval benchmark (`eval/evaluate_retrieval.py`), **12 passing `pytest` tests**, and a **GitHub Actions CI** workflow.
+- **Lifecycle Management & Streaming API:** Cached lifespan initialization (fixes per-request model reload overhead), REST endpoints for upload/list/delete/reindex/search/models, and **Server-Sent Events (`/chat/stream`)** streaming citations → tokens → completion timing.
+- **Built-In 3-Tab Web UI (`/`):** Zero-build-step dark-mode dashboard with:
+  - **Sidebar:** live health card, drag-and-drop multi-file upload, toast notifications, document search, SHA-256 & chunk badges, click-to-filter chat by file (`source_filter`), `Reindex` / `Reset`, and responsive mobile drawer.
+  - **💬 Hỏi đáp RAG:** retrieval mode switcher (`hybrid` / `dense` / `bm25`), dynamic Ollama model selector (`/models`), `Top-K`, `min_relevance` threshold control, SSE streaming toggle, sample prompt chips (including an out-of-scope refusal test), and clickable inline `[1]`, `[2]` citation pills.
+  - **🔍 So sánh Search (Retrieval Lab):** side-by-side comparison of `dense`, `bm25`, and `hybrid` results with score bars and per-mode latency.
+  - **ℹ️ Hệ thống & Hướng dẫn:** live runtime config from `/health` plus testing guide.
+- **Evaluation Harness, Tests & CI:** Reproducible retrieval benchmark (`eval/evaluate_retrieval.py`), automated `pytest` suite, and a **GitHub Actions CI** workflow.
 
 ---
 
@@ -71,7 +75,7 @@ python -m eval.evaluate_retrieval --provider hash --top-k 3
 ```text
 personal-kb-rag/
 ├── app.py                        # FastAPI service (lifespan, timing header, REST + SSE, Web UI)
-├── static/index.html             # Built-in single-page UI (chat, citations, upload, doc manager)
+├── static/index.html             # Built-in 3-tab Web UI (chat, citations, retrieval lab, doc manager)
 ├── src/
 │   ├── config.py                 # Env-driven runtime settings
 │   ├── schemas.py                # Strict Pydantic v2 schemas
@@ -121,12 +125,24 @@ Open **`http://localhost:8001/`** for the Web UI or **`http://localhost:8001/doc
 
 ### Option B: Docker Compose (ChromaDB + FastAPI)
 
+Prerequisites: Docker Desktop and [Ollama](https://ollama.com/) running on your host with `llama3.2` and `nomic-embed-text`:
+
 ```bash
+ollama pull llama3.2
+ollama pull nomic-embed-text
+
 git clone https://github.com/Pham-Minh-Duong/personal-kb-rag.git
 cd personal-kb-rag
 docker compose up -d --build
-docker exec -it fastapi_rag_app python -m src.vector_db
 ```
+
+Then index documents in `./data/` (either click **Quét & index ./data/** in the Web UI or run):
+
+```bash
+curl -X POST http://localhost:8001/reindex
+```
+
+Open **`http://localhost:8001/`** for the Web UI or **`http://localhost:8001/docs`** for Swagger UI. ChromaDB is exposed on host port **`8002`** by default (`CHROMA_HOST_PORT=8002` to avoid conflicts on `8000`) and persists vectors under `/data`.
 
 ---
 
@@ -134,9 +150,10 @@ docker exec -it fastapi_rag_app python -m src.vector_db
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/` | Built-in Web UI |
+| `GET` | `/` | Built-in 3-tab Web UI |
 | `GET` | `/health` | System status, doc/chunk counts, Ollama reachability |
 | `GET` | `/ready` | Lightweight readiness probe for Docker/orchestrators |
+| `GET` | `/models` | List available non-embedding Ollama LLM models |
 | `GET` | `/documents` | List indexed documents with SHA-256 & chunk counts |
 | `POST` | `/documents/upload` | Upload `.docx`/`.pdf`/`.txt`/`.md` (deduped by SHA-256; `?force=true` to re-index) |
 | `DELETE` | `/documents/{doc_id}` | Delete a document and all its chunks |
@@ -153,7 +170,7 @@ Every HTTP response includes an `X-Process-Time-Ms` header.
 
 ```bash
 python -m compileall -q app.py src eval tests
-pytest -v
+python -m pytest -v
 ```
 
 ---
@@ -162,7 +179,8 @@ pytest -v
 
 - In-memory BM25 snapshot works well for personal knowledge bases (hundreds–thousands of documents); very large corpora would benefit from a dedicated sparse index or PostgreSQL `pgvector` + `tsvector`.
 - No cross-encoder reranker or authentication/multi-tenant isolation yet (intended for single-user local deployment).
-- The refusal gate is tuned on cosine similarity; calibrated threshold selection per embedding model is recommended when switching providers.
+- Scanned image-only PDFs without a text layer cannot be parsed by `pypdf` yet (OCR is not integrated).
+- The refusal gate is tuned on cosine similarity; `nomic-embed-text` produces relatively high baseline cosine scores (~`0.65–0.75`) for Vietnamese text even on unrelated queries, so calibrating `MIN_RELEVANCE_SCORE` per embedding model is recommended (the system prompt still provides a second refusal layer).
 
 ## Author
 

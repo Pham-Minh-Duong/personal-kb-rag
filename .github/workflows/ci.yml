@@ -30,7 +30,7 @@ jobs:
         run: python -m compileall -q app.py src eval tests
 
       - name: Run pytest suite
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Run offline retrieval benchmark (hash embedder smoke check)
         run: python -m eval.evaluate_retrieval --provider hash --top-k 3
