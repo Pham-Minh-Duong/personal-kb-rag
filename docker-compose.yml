@@ -3,29 +3,30 @@ services:
     image: chromadb/chroma:latest
     container_name: chromadb_rag
     ports:
-      - "8000:8000"
+      - "${CHROMA_HOST_PORT:-8002}:8000"
     volumes:
-      - chroma_data:/chroma/chroma
+      - chroma_data:/data
     environment:
       - IS_PERSISTENT=TRUE
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8000/api/v2/heartbeat || curl -sf http://localhost:8000/api/v1/heartbeat || exit 1"]
-      interval: 15s
+      test: ["CMD", "/usr/bin/bash", "-c", "exec 3<>/dev/tcp/localhost/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 5s
     restart: unless-stopped
 
   web:
     build: .
     container_name: fastapi_rag_app
     ports:
-      - "8001:8000"
+      - "${WEB_HOST_PORT:-8001}:8000"
     environment:
       - CHROMA_MODE=http
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
-      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-sentence_transformers}
-      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-ollama}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
       - DEFAULT_TOP_K=${DEFAULT_TOP_K:-4}

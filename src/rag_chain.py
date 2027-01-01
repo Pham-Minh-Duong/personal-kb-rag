@@ -58,6 +58,21 @@ class RAGEngine:
         except Exception:
             return False
 
+    def list_ollama_models(self) -> list[str]:
+        try:
+            with httpx.Client(timeout=3.0) as client:
+                r = client.get(f"{self.settings.ollama_base_url}/api/tags")
+                if r.status_code != 200:
+                    return [self.settings.ollama_model]
+                models = [
+                    str(m.get("name", ""))
+                    for m in r.json().get("models", [])
+                    if m.get("name") and "embed" not in str(m.get("name", "")).lower()
+                ]
+                return models or [self.settings.ollama_model]
+        except Exception:
+            return [self.settings.ollama_model]
+
     def _is_grounded(
         self,
         citations: list[Citation],

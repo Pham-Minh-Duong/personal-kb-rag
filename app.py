@@ -149,6 +149,14 @@ def create_app(
         except Exception as exc:
             return JSONResponse(status_code=503, content={"ready": False, "detail": str(exc)})
 
+    @app.get("/models", tags=["System"])
+    def list_models():
+        e = _get_engine()
+        return {
+            "default_model": cfg.ollama_model,
+            "models": e.list_ollama_models(),
+        }
+
     @app.get("/documents", response_model=list[DocumentInfo], tags=["Documents"])
     def list_documents():
         return _get_store().list_documents()

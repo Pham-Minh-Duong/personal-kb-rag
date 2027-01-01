@@ -3,255 +3,1166 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal KB RAG — Local Second Brain</title>
+  <title>Personal KB RAG — Trợ lý tri thức cá nhân</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --border: #334155;
+      --bg: #0b1120;
+      --bg-elev: #0f172a;
+      --panel: #172033;
+      --panel-hover: #1f2b44;
+      --border: #2a3750;
+      --border-strong: #3b4f73;
       --text: #e2e8f0;
+      --text-soft: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-dark: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
       --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
       --err: #ef4444;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       height: 100vh;
+      overflow: hidden;
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 330px 1fr;
     }
+
+    /* Sidebar */
     aside {
-      background: var(--panel-2);
+      background: var(--bg-elev);
       border-right: 1px solid var(--border);
-      padding: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #0b1120;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; color: var(--text); line-height: 1.2; }
+    .brand p { font-size: 11.5px; color: var(--muted); }
+    .close-sidebar-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+    }
+
+    .status-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 0 3px var(--warn-soft);
+      flex-shrink: 0;
+    }
+    .dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px var(--ok-soft);
+    }
+    .dot.err {
+      background: var(--err);
+      box-shadow: 0 0 0 3px var(--err-soft);
+    }
+    .status-meta {
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .upload-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(23, 32, 51, 0.55);
+      transition: border-color 0.2s, background 0.2s;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: block;
+    }
+    .upload-box:hover, .upload-box.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .upload-box strong { display: block; color: var(--text); margin-bottom: 2px; font-size: 12.5px; }
+    .upload-box span { font-size: 11px; }
+    .upload-box input { display: none; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+    .btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: 1px solid transparent;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: #0369a1; }
+    .btn.secondary {
+      background: var(--panel);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn.secondary:hover:not(:disabled) { background: var(--panel-hover); border-color: var(--border-strong); }
+    .btn.danger {
+      background: var(--err-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .doc-search {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .doc-search:focus { border-color: var(--accent); }
+
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-height: 80px;
+    }
+    .doc-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .doc-item:hover { background: var(--panel-hover); border-color: var(--border-strong); }
+    .doc-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .doc-meta { overflow: hidden; flex: 1; }
+    .doc-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .doc-sub {
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+    .ext-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .doc-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .icon-btn:hover { color: var(--text); background: var(--bg-elev); }
+    .icon-btn.del:hover { color: #f87171; background: var(--err-soft); }
+    .empty-note {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 12px;
+      text-align: center;
+      background: rgba(23, 32, 51, 0.35);
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+    }
+
+    /* Main */
+    main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+    header {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .menu-btn {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--panel);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    .header-links { display: flex; align-items: center; gap: 10px; }
+    .header-links a {
+      color: var(--accent);
+      font-size: 12px;
+      text-decoration: none;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .header-links a:hover { border-color: var(--accent); }
+
+    .toolbar {
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+    .toolbar label { display: flex; align-items: center; gap: 6px; }
+    select, input[type="number"] {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .filter-chip button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .view.active { display: flex; }
+
+    /* Chat View */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      overflow-y: auto;
     }
-    .brand h1 { font-size: 16px; color: var(--accent); margin-bottom: 4px; }
-    .brand p { font-size: 12px; color: var(--muted); }
-    .status-pill {
-      display: flex; align-items: center; gap: 8px;
-      padding: 8px 10px; border-radius: 8px;
-      background: var(--panel); border: 1px solid var(--border);
+    .welcome {
+      max-width: 820px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .welcome h2 { font-size: 16px; color: var(--text); }
+    .welcome p { font-size: 13.5px; color: var(--text-soft); line-height: 1.55; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .prompt-chip {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      color: var(--text-soft);
+      padding: 7px 11px;
+      border-radius: 999px;
       font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-    .dot.ok { background: var(--ok); }
-    .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-    .upload-box {
-      border: 1.5px dashed var(--border); border-radius: 10px;
-      padding: 14px; text-align: center; cursor: pointer;
-      background: rgba(30, 41, 59, 0.5); transition: border-color 0.2s;
-      font-size: 12.5px; color: var(--muted);
+    .prompt-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
     }
-    .upload-box:hover { border-color: var(--accent); color: var(--text); }
-    .upload-box input { display: none; }
-    .btn {
-      background: var(--accent-dark); color: #fff; border: none;
-      padding: 8px 12px; border-radius: 8px; cursor: pointer;
-      font-size: 12.5px; font-weight: 600;
+    .prompt-chip.test-refusal {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
     }
-    .btn.secondary { background: var(--panel); border: 1px solid var(--border); color: var(--text); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .doc-list { display: flex; flex-direction: column; gap: 8px; }
-    .doc-item {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 9px 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 12px;
+
+    .msg {
+      max-width: 860px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 14px;
     }
-    .doc-meta { overflow: hidden; }
-    .doc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-    .doc-sub { color: var(--muted); font-size: 11px; }
-    .del-btn { background: transparent; border: none; color: #f87171; cursor: pointer; font-size: 13px; }
-    main { display: flex; flex-direction: column; height: 100vh; }
-    header {
-      padding: 12px 20px; border-bottom: 1px solid var(--border);
-      background: var(--panel-2);
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent-dark);
+      color: #fff;
+      white-space: pre-wrap;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      width: 100%;
+      border-bottom-left-radius: 4px;
+    }
+    .answer-text { white-space: pre-wrap; word-break: break-word; }
+    .cite-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 5px;
+      margin: 0 1px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      cursor: pointer;
+      vertical-align: baseline;
+    }
+    .cite-pill:hover { background: var(--accent); color: #0b1120; }
+    .badges {
+      display: flex;
+      gap: 6px;
       flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
     }
-    .controls { display: flex; gap: 10px; align-items: center; font-size: 12.5px; }
-    select, input[type="number"] {
-      background: var(--panel); color: var(--text);
-      border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12.5px;
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
     }
-    #messages {
-      flex: 1; overflow-y: auto; padding: 20px;
-      display: flex; flex-direction: column; gap: 16px;
-    }
-    .msg { max-width: 820px; padding: 13px 16px; border-radius: 12px; line-height: 1.55; font-size: 14px; }
-    .msg.user { align-self: flex-end; background: var(--accent-dark); color: #fff; white-space: pre-wrap; }
-    .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); width: 100%; }
-    .answer-text { white-space: pre-wrap; }
-    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); }
-    .badge { padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); }
-    .badge.grounded { color: #86efac; border-color: #166534; }
-    .badge.refused { color: #fcd34d; border-color: #92400e; }
+    .badge.grounded { color: #86efac; border-color: #166534; background: var(--ok-soft); }
+    .badge.refused { color: #fcd34d; border-color: #92400e; background: var(--warn-soft); }
     .citations { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
     .cite-card {
-      background: var(--panel-2); border-left: 3px solid var(--accent);
-      border-radius: 6px; padding: 8px 10px; font-size: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-size: 12px;
+      transition: box-shadow 0.2s, border-color 0.2s;
     }
-    .cite-head { font-weight: 600; color: var(--accent); margin-bottom: 3px; }
-    .cite-snip { color: var(--muted); }
-    form {
-      padding: 14px 20px; border-top: 1px solid var(--border);
-      background: var(--panel-2); display: flex; gap: 10px;
+    .cite-card.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .cite-head {
+      font-weight: 600;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .cite-scores {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 500;
+      display: flex;
+      gap: 8px;
+    }
+    .cite-snip { color: var(--text-soft); line-height: 1.45; }
+
+    form.chat-form {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      gap: 10px;
+      align-items: center;
     }
     #question {
-      flex: 1; background: var(--panel); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 11px 14px; font-size: 14px; outline: none;
+      flex: 1;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      outline: none;
     }
     #question:focus { border-color: var(--accent); }
+
+    /* Search Lab View */
+    .lab-wrap, .info-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .lab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lab-bar input {
+      flex: 1;
+      min-width: 240px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .lab-bar input:focus { border-color: var(--accent); }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .lab-col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .lab-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .score-bar-wrap {
+      height: 5px;
+      background: var(--bg-elev);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .score-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-radius: 999px;
+    }
+
+    /* Info View */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .info-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-card h3 { font-size: 14px; color: var(--accent); }
+    .info-card ul { padding-left: 18px; font-size: 13px; color: var(--text-soft); line-height: 1.65; }
+    .kv-list { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+    .kv-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
+    .kv-row span:first-child { color: var(--muted); }
+    .kv-row span:last-child { color: var(--text); font-weight: 600; text-align: right; word-break: break-all; }
+
+    /* Toast */
+    #toastContainer {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+    }
+    .toast {
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      box-shadow: var(--shadow);
+      max-width: 340px;
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.ok { border-left-color: var(--ok); }
+    .toast.warn { border-left-color: var(--warn); }
+    .toast.err { border-left-color: var(--err); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .typing { color: var(--muted); font-style: italic; font-size: 13px; }
+
+    @media (max-width: 980px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 820px) {
       body { grid-template-columns: 1fr; }
-      aside { display: none; }
+      aside {
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        width: 300px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow);
+      }
+      aside.open { transform: translateX(0); }
+      .menu-btn, .close-sidebar-btn { display: inline-flex; align-items: center; justify-content: center; }
     }
   </style>
 </head>
 <body>
-  <aside>
+  <aside id="sidebar">
     <div class="brand">
-      <h1>Personal KB RAG v2</h1>
-      <p>Local-first · Hybrid RRF · Citations</p>
+      <div class="brand-title">
+        <div class="logo">KB</div>
+        <div>
+          <h1>Personal KB RAG</h1>
+          <p>v2.0 · Local-first · Hybrid RRF</p>
+        </div>
+      </div>
+      <button class="close-sidebar-btn" id="closeSidebarBtn" title="Đóng">✕</button>
     </div>
-    <div class="status-pill">
-      <span class="dot" id="statusDot"></span>
-      <span id="statusText">Đang kiểm tra hệ thống...</span>
+
+    <div class="status-card">
+      <div class="status-row">
+        <div class="status-left">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusTitle">Đang kiểm tra...</span>
+        </div>
+        <button class="icon-btn" id="refreshBtn" title="Làm mới">↻</button>
+      </div>
+      <div class="status-meta" id="statusMeta">Đang tải thông tin hệ thống</div>
     </div>
-    <div class="section-title">Tải tài liệu (.docx, .pdf, .txt, .md)</div>
+
+    <div class="section-title">Tải tài liệu (.pdf, .docx, .txt, .md)</div>
     <label class="upload-box" id="dropZone">
-      <input type="file" id="fileInput" accept=".docx,.pdf,.txt,.md" />
-      Bấm hoặc kéo thả file vào đây
+      <input type="file" id="fileInput" accept=".docx,.pdf,.txt,.md" multiple />
+      <strong>Kéo thả hoặc bấm chọn file</strong>
+      <span>Hỗ trợ chọn nhiều file · Tự chống trùng SHA-256</span>
     </label>
-    <button class="btn secondary" id="reindexBtn">Quét & index lại ./data/</button>
-    <div class="section-title">Tài liệu đã lập chỉ mục</div>
+
+    <div class="btn-row">
+      <button class="btn secondary sm" id="reindexBtn">Quét & index ./data/</button>
+      <button class="btn danger sm" id="resetReindexBtn" title="Xóa toàn bộ chỉ mục và nạp lại từ ./data/">Reset</button>
+    </div>
+
+    <div class="section-title">
+      <span>Kho tài liệu (<span id="docCount">0</span>)</span>
+      <span style="font-size:10px;text-transform:none;font-weight:400;">Bấm để lọc</span>
+    </div>
+    <input class="doc-search" id="docSearch" type="text" placeholder="Tìm tên tài liệu..." />
     <div class="doc-list" id="docList"></div>
   </aside>
 
   <main>
     <header>
-      <div class="controls">
+      <div class="header-left">
+        <button class="menu-btn" id="menuBtn">☰ Tài liệu</button>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="chat">💬 Hỏi đáp RAG</button>
+          <button class="tab-btn" data-tab="lab">🔍 So sánh Search</button>
+          <button class="tab-btn" data-tab="info">ℹ️ Hệ thống & Hướng dẫn</button>
+        </div>
+      </div>
+      <div class="header-links">
+        <button class="btn secondary sm" id="clearChatBtn">Xóa chat</button>
+        <a href="/docs" target="_blank" rel="noopener">Swagger API ↗</a>
+      </div>
+    </header>
+
+    <!-- Chat View -->
+    <section class="view active" id="view-chat">
+      <div class="toolbar">
         <label>Chế độ:
           <select id="modeSelect">
             <option value="hybrid" selected>Hybrid (Dense + BM25 + RRF)</option>
-            <option value="dense">Dense Vector</option>
-            <option value="bm25">BM25 Lexical</option>
+            <option value="dense">Dense Vector (ChromaDB)</option>
+            <option value="bm25">BM25 Lexical (Tiếng Việt)</option>
+          </select>
+        </label>
+        <label>LLM:
+          <select id="modelSelect">
+            <option value="llama3.2">llama3.2</option>
           </select>
         </label>
         <label>Top-K:
-          <input type="number" id="topKInput" value="4" min="1" max="12" style="width:58px" />
+          <input type="number" id="topKInput" value="4" min="1" max="12" style="width:54px" />
         </label>
-        <label>
+        <label title="Ngưỡng cosine similarity tối thiểu để không từ chối trả lời">Ngưỡng:
+          <input type="number" id="thresholdInput" value="0.20" min="0" max="1" step="0.05" style="width:62px" />
+        </label>
+        <label style="cursor:pointer;">
           <input type="checkbox" id="streamToggle" checked /> Stream SSE
         </label>
+        <span id="activeFilterWrap"></span>
       </div>
-      <a href="/docs" target="_blank" style="color:var(--accent); font-size:12.5px; text-decoration:none;">Swagger API Docs ↗</a>
-    </header>
 
-    <div id="messages">
-      <div class="msg bot">
-        <div class="answer-text">Xin chào! Hãy tải tài liệu lên ở cột bên trái hoặc đặt câu hỏi dựa trên kho kiến thức cá nhân của bạn. Hệ thống dùng <b>Hybrid Retrieval (Dense + BM25 + RRF)</b> và luôn gắn trích dẫn <code>[1]</code>, <code>[2]</code>.</div>
+      <div id="messages">
+        <div class="welcome">
+          <h2>Chào mừng đến với Personal KB RAG v2.0</h2>
+          <p>
+            Hãy tải tài liệu (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>) ở cột bên trái
+            hoặc đặt câu hỏi trực tiếp. Mọi câu trả lời đều kèm trích dẫn nguồn
+            <span class="cite-pill">[1]</span> <span class="cite-pill">[2]</span> và cơ chế
+            <b>từ chối khi độ liên quan thấp</b> để tránh bịa thông tin.
+          </p>
+          <div class="chip-group">
+            <button class="prompt-chip" data-prompt="Tóm tắt các công nghệ và kiến trúc chính trong kho tài liệu này">Tóm tắt công nghệ trong tài liệu</button>
+            <button class="prompt-chip" data-prompt="Dự án dùng cơ chế retrieval nào và tại sao?">Cơ chế retrieval & lý do</button>
+            <button class="prompt-chip" data-prompt="Cho biết các thông tin quan trọng nhất về kỹ năng hoặc kinh nghiệm có trong tài liệu">Kỹ năng / kinh nghiệm nổi bật</button>
+            <button class="prompt-chip test-refusal" data-prompt="Công thức nấu phở bò Hà Nội gia truyền gồm những gì?" data-threshold="0.6">Test từ chối (ngoài tài liệu)</button>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <form id="chatForm">
-      <input id="question" type="text" placeholder="Hỏi gì đó về tài liệu của bạn..." autocomplete="off" required />
-      <button class="btn" id="sendBtn" type="submit">Gửi</button>
-    </form>
+      <form class="chat-form" id="chatForm">
+        <input id="question" type="text" placeholder="Nhập câu hỏi về tài liệu của bạn (Enter để gửi)..." autocomplete="off" required />
+        <button class="btn" id="sendBtn" type="submit">Gửi</button>
+      </form>
+    </section>
+
+    <!-- Retrieval Lab View -->
+    <section class="view" id="view-lab">
+      <div class="lab-wrap">
+        <div>
+          <h2 style="font-size:16px;margin-bottom:4px;">Phòng thí nghiệm so sánh Retrieval</h2>
+          <p style="font-size:12.5px;color:var(--muted);">
+            Chạy cùng một truy vấn trên cả 3 chế độ <b>Dense</b>, <b>BM25</b>, và <b>Hybrid (RRF)</b> để xem sự khác biệt về thứ hạng, điểm số và độ trễ.
+          </p>
+        </div>
+        <div class="lab-bar">
+          <input id="labQuery" type="text" placeholder="Ví dụ: FastAPI ChromaDB Docker hoặc cau hoi khong dau..." />
+          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);">
+            Top-K:
+            <input id="labTopK" type="number" value="4" min="1" max="10" style="width:56px" />
+          </label>
+          <button class="btn" id="labRunBtn">So sánh 3 chế độ</button>
+        </div>
+        <div class="lab-grid" id="labGrid">
+          <div class="lab-col"><div class="lab-col-head"><span>Dense (ChromaDB)</span><span class="badge" id="lat-dense">—</span></div><div id="res-dense" class="empty-note">Chưa chạy truy vấn</div></div>
+          <div class="lab-col"><div class="lab-col-head"><span>BM25 (VI Folding)</span><span class="badge" id="lat-bm25">—</span></div><div id="res-bm25" class="empty-note">Chưa chạy truy vấn</div></div>
+          <div class="lab-col"><div class="lab-col-head"><span>Hybrid (RRF k=60)</span><span class="badge" id="lat-hybrid">—</span></div><div id="res-hybrid" class="empty-note">Chưa chạy truy vấn</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- System Info & Guide View -->
+    <section class="view" id="view-info">
+      <div class="info-wrap">
+        <div class="info-grid">
+          <div class="info-card">
+            <h3>Trạng thái hệ thống</h3>
+            <div class="kv-list" id="healthDetails">
+              <div class="kv-row"><span>Đang tải...</span><span>—</span></div>
+            </div>
+          </div>
+          <div class="info-card">
+            <h3>Cách test nhận diện ĐƯỢC vs KHÔNG ĐƯỢC</h3>
+            <ul>
+              <li><b>Nhận diện tốt:</b> hỏi đúng thuật ngữ/ý có trong file <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code> đã index; kể cả tiếng Việt không dấu (nhờ BM25 diacritic folding).</li>
+              <li><b>Tự từ chối (chống bịa):</b> hỏi chủ đề hoàn toàn ngoài tài liệu hoặc tăng <b>Ngưỡng</b> lên <code>0.6</code>. Nếu <code>max(dense_score) &lt; min_relevance</code>, hệ thống trả về thông báo từ chối.</li>
+              <li><b>Hạn chế hiện tại:</b> PDF dạng ảnh scan (không có text layer), bảng biểu phức tạp, câu hỏi quá mơ hồ, hoặc file rỗng/không đúng định dạng sẽ không trích xuất hoặc trả lời kém.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h3>Tài liệu kỹ thuật & Endpoints</h3>
+            <ul>
+              <li><code>POST /documents/upload</code> — Upload & tự chống trùng SHA-256</li>
+              <li><code>GET /documents</code> & <code>DELETE /documents/{id}</code></li>
+              <li><code>POST /reindex</code> — Quét thư mục <code>./data/</code></li>
+              <li><code>POST /search</code> — Tìm kiếm Hybrid / Dense / BM25</li>
+              <li><code>POST /chat</code> & <code>POST /chat/stream</code> (SSE)</li>
+              <li><code>GET /health</code>, <code>GET /ready</code>, <code>GET /models</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <div id="toastContainer"></div>
+
   <script>
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const docList = document.getElementById('docList');
-    const messages = document.getElementById('messages');
-    const chatForm = document.getElementById('chatForm');
-    const questionInput = document.getElementById('question');
-    const sendBtn = document.getElementById('sendBtn');
+    const state = {
+      docs: [],
+      sourceFilter: null,
+      health: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(message, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      $('toastContainer').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Sidebar mobile toggle
+    $('menuBtn').onclick = () => $('sidebar').classList.add('open');
+    $('closeSidebarBtn').onclick = () => $('sidebar').classList.remove('open');
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+        btn.classList.add('active');
+        $(`view-${btn.dataset.tab}`).classList.add('active');
+      };
+    });
 
     async function refreshStatus() {
       try {
         const res = await fetch('/health');
         const data = await res.json();
-        statusDot.className = data.ollama_reachable ? 'dot ok' : 'dot';
-        statusText.textContent = `${data.document_count} tài liệu · ${data.chunk_count} chunk · Ollama: ${data.ollama_reachable ? 'Online' : 'Offline'}`;
+        state.health = data;
+        $('statusDot').className = data.ollama_reachable ? 'dot ok' : 'dot';
+        $('statusTitle').textContent = data.ollama_reachable ? 'Hệ thống sẵn sàng' : 'Ollama Offline';
+        $('statusMeta').innerHTML = `
+          <span>${data.document_count} tài liệu</span>
+          <span>• ${data.chunk_count} chunk</span>
+          <span>• Embed: ${escapeHtml(data.embedding_model)}</span>
+        `;
+        $('healthDetails').innerHTML = [
+          ['Phiên bản', data.version],
+          ['ChromaDB Mode', data.chroma_mode],
+          ['Embedding Provider', data.embedding_provider],
+          ['Embedding Model', data.embedding_model],
+          ['LLM mặc định', data.default_llm_model],
+          ['Ollama', data.ollama_reachable ? 'Online' : 'Offline'],
+          ['Số tài liệu', data.document_count],
+          ['Số chunk', data.chunk_count],
+        ].map(([k, v]) => `<div class="kv-row"><span>${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join('');
       } catch {
-        statusText.textContent = 'API không phản hồi';
+        $('statusDot').className = 'dot err';
+        $('statusTitle').textContent = 'Mất kết nối API';
+        $('statusMeta').textContent = 'Kiểm tra container fastapi_rag_app';
+      }
+    }
+
+    async function refreshModels() {
+      try {
+        const res = await fetch('/models');
+        if (!res.ok) return;
+        const data = await res.json();
+        const sel = $('modelSelect');
+        sel.innerHTML = '';
+        for (const m of data.models || [data.default_model]) {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          if (m === data.default_model || m.startsWith(data.default_model + ':')) {
+            opt.selected = true;
+          }
+          sel.appendChild(opt);
+        }
+      } catch {}
+    }
+
+    function renderFilterChip() {
+      const wrap = $('activeFilterWrap');
+      if (!state.sourceFilter) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = `<span class="filter-chip">Lọc: ${escapeHtml(state.sourceFilter)} <button title="Bỏ lọc" id="clearFilterBtn">✕</button></span>`;
+      $('clearFilterBtn').onclick = () => {
+        state.sourceFilter = null;
+        renderFilterChip();
+        renderDocs();
+      };
+    }
+
+    function renderDocs() {
+      const list = $('docList');
+      const kw = $('docSearch').value.trim().toLowerCase();
+      const filtered = state.docs.filter((d) => !kw || d.source.toLowerCase().includes(kw));
+      $('docCount').textContent = state.docs.length;
+      list.innerHTML = '';
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-note">${state.docs.length ? 'Không tìm thấy file khớp bộ lọc.' : 'Chưa có tài liệu nào. Hãy kéo thả file hoặc bấm "Quét & index ./data/".'}</div>`;
+        return;
+      }
+      for (const d of filtered) {
+        const item = document.createElement('div');
+        item.className = `doc-item ${state.sourceFilter === d.source ? 'active' : ''}`;
+        const shortHash = (d.sha256 || '').slice(0, 8);
+        item.innerHTML = `
+          <div class="doc-meta">
+            <div class="doc-name" title="${escapeHtml(d.source)}">${escapeHtml(d.source)}</div>
+            <div class="doc-sub">
+              <span class="ext-tag">${escapeHtml(d.file_type.toUpperCase())}</span>
+              <span>${d.chunk_count} chunk</span>
+              ${shortHash ? `<span>#${escapeHtml(shortHash)}</span>` : ''}
+            </div>
+          </div>
+          <div class="doc-actions">
+            <button class="icon-btn del" title="Xóa tài liệu">✕</button>
+          </div>
+        `;
+        item.onclick = (e) => {
+          if (e.target.closest('.del')) return;
+          state.sourceFilter = state.sourceFilter === d.source ? null : d.source;
+          renderFilterChip();
+          renderDocs();
+          toast(
+            state.sourceFilter ? `Đang lọc câu hỏi theo: ${d.source}` : 'Đã bỏ lọc tài liệu',
+            'info'
+          );
+        };
+        item.querySelector('.del').onclick = async (e) => {
+          e.stopPropagation();
+          if (!confirm(`Xóa "${d.source}" và toàn bộ ${d.chunk_count} chunk?`)) return;
+          try {
+            const res = await fetch(`/documents/${encodeURIComponent(d.doc_id)}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Không thể xóa tài liệu');
+            if (state.sourceFilter === d.source) {
+              state.sourceFilter = null;
+              renderFilterChip();
+            }
+            toast(`Đã xóa ${d.source}`, 'ok');
+            await refreshDocs();
+            await refreshStatus();
+          } catch (err) {
+            toast(`Lỗi xóa file: ${err.message}`, 'err');
+          }
+        };
+        list.appendChild(item);
       }
     }
 
     async function refreshDocs() {
-      const res = await fetch('/documents');
-      const docs = await res.json();
-      docList.innerHTML = '';
-      if (!docs.length) {
-        docList.innerHTML = '<div style="font-size:12px;color:var(--muted)">Chưa có tài liệu nào.</div>';
-        return;
-      }
-      for (const d of docs) {
-        const div = document.createElement('div');
-        div.className = 'doc-item';
-        div.innerHTML = `
-          <div class="doc-meta">
-            <div class="doc-name" title="${d.source}">${d.source}</div>
-            <div class="doc-sub">${d.file_type.toUpperCase()} · ${d.chunk_count} chunk</div>
-          </div>
-          <button class="del-btn" title="Xóa" data-id="${d.doc_id}">✕</button>`;
-        div.querySelector('.del-btn').onclick = async () => {
-          await fetch(`/documents/${d.doc_id}`, { method: 'DELETE' });
-          await refreshDocs(); await refreshStatus();
-        };
-        docList.appendChild(div);
-      }
+      try {
+        const res = await fetch('/documents');
+        state.docs = await res.json();
+        renderDocs();
+      } catch {}
     }
 
-    async function uploadFile(file) {
-      if (!file) return;
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/documents/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      alert(res.ok ? `${data.source}: ${data.message}` : `Lỗi: ${data.detail}`);
-      await refreshDocs(); await refreshStatus();
-    }
-
-    document.getElementById('fileInput').onchange = (e) => uploadFile(e.target.files[0]);
-    document.getElementById('reindexBtn').onclick = async () => {
-      const res = await fetch('/reindex', { method: 'POST' });
-      const data = await res.json();
-      alert(`Đã index: ${data.indexed_files} file, bỏ qua trùng: ${data.skipped_duplicates}, tổng chunk mới: ${data.total_chunks}`);
-      await refreshDocs(); await refreshStatus();
+    $('docSearch').oninput = renderDocs;
+    $('refreshBtn').onclick = () => {
+      refreshStatus();
+      refreshDocs();
+      refreshModels();
+      toast('Đã làm mới trạng thái hệ thống', 'info');
     };
+
+    async function uploadFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      let okCount = 0;
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('file', file);
+        try {
+          const res = await fetch('/documents/upload', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) {
+            toast(`${file.name}: ${data.detail || 'Upload lỗi'}`, 'err');
+          } else if (data.status === 'skipped_duplicate') {
+            toast(`${file.name}: Đã tồn tại (bỏ qua trùng SHA-256)`, 'warn');
+          } else if (data.status === 'empty') {
+            toast(`${file.name}: Không đọc được nội dung chữ`, 'warn');
+          } else {
+            okCount++;
+            toast(`${file.name}: Đã index ${data.chunk_count} chunk`, 'ok');
+          }
+        } catch (err) {
+          toast(`${file.name}: ${err.message}`, 'err');
+        }
+      }
+      if (okCount > 0 || files.length > 0) {
+        await refreshDocs();
+        await refreshStatus();
+      }
+      $('fileInput').value = '';
+    }
+
+    $('fileInput').onchange = (e) => uploadFiles(e.target.files);
+
+    // Real Drag & Drop wiring
+    const dropZone = $('dropZone');
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('dragover');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      uploadFiles(e.dataTransfer.files);
+    });
+
+    async function runReindex(reset = false) {
+      const btn = reset ? $('resetReindexBtn') : $('reindexBtn');
+      if (reset && !confirm('Xóa toàn bộ chỉ mục hiện tại và index lại từ ./data/?')) return;
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = 'Đang xử lý...';
+      try {
+        const res = await fetch(`/reindex?reset=${reset}`, { method: 'POST' });
+        const data = await res.json();
+        toast(
+          `Index xong: ${data.indexed_files} file mới, bỏ qua trùng ${data.skipped_duplicates}, ${data.total_chunks} chunk` +
+          (data.errors?.length ? `, ${data.errors.length} lỗi` : ''),
+          data.errors?.length ? 'warn' : 'ok'
+        );
+        await refreshDocs();
+        await refreshStatus();
+      } catch (err) {
+        toast(`Lỗi reindex: ${err.message}`, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+    $('reindexBtn').onclick = () => runReindex(false);
+    $('resetReindexBtn').onclick = () => runReindex(true);
+
+    // Format inline citations [1], [2] as clickable pills
+    function renderAnswerWithCitations(container, text, cardElements) {
+      const frag = document.createDocumentFragment();
+      const parts = String(text || '').split(/(\[\d+\])/g);
+      for (const part of parts) {
+        const m = part.match(/^\[(\d+)\]$/);
+        if (m) {
+          const idx = m[1];
+          const pill = document.createElement('span');
+          pill.className = 'cite-pill';
+          pill.textContent = part;
+          pill.title = `Xem nguồn [${idx}]`;
+          pill.onclick = () => {
+            const card = cardElements[idx];
+            if (!card) return;
+            Object.values(cardElements).forEach((el) => el.classList.remove('highlight'));
+            card.classList.add('highlight');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          };
+          frag.appendChild(pill);
+        } else {
+          frag.appendChild(document.createTextNode(part));
+        }
+      }
+      container.innerHTML = '';
+      container.appendChild(frag);
+    }
 
     function renderCitations(container, citations) {
       container.innerHTML = '';
+      const map = {};
       for (const c of citations || []) {
         const page = c.page ? `, trang ${c.page}` : '';
+        const scoreParts = [];
+        if (c.dense_score != null) scoreParts.push(`dense ${c.dense_score}`);
+        if (c.bm25_score != null) scoreParts.push(`bm25 ${c.bm25_score}`);
+        if (c.rrf_score != null) scoreParts.push(`rrf ${c.rrf_score}`);
+
         const card = document.createElement('div');
         card.className = 'cite-card';
-        card.innerHTML = `<div class="cite-head">[${c.index}] ${c.source}${page} (chunk #${c.chunk_index} · score ${c.score})</div><div class="cite-snip">${c.snippet}</div>`;
+        card.innerHTML = `
+          <div class="cite-head">
+            <span>[${c.index}] ${escapeHtml(c.source)}${escapeHtml(page)} · chunk #${c.chunk_index}</span>
+            <span class="cite-scores">${escapeHtml(scoreParts.join(' | ') || `score ${c.score}`)}</span>
+          </div>
+          <div class="cite-snip">${escapeHtml(c.snippet)}</div>
+        `;
         container.appendChild(card);
+        map[String(c.index)] = card;
       }
+      return map;
     }
 
     function addBotBubble() {
       const div = document.createElement('div');
       div.className = 'msg bot';
-      div.innerHTML = `<div class="answer-text"></div><div class="badges"></div><div class="citations"></div>`;
-      messages.appendChild(div);
-      messages.scrollTop = messages.scrollHeight;
+      div.innerHTML = `<div class="answer-text typing">Đang truy xuất tài liệu...</div><div class="badges"></div><div class="citations"></div>`;
+      $('messages').appendChild(div);
+      $('messages').scrollTop = $('messages').scrollHeight;
       return {
         text: div.querySelector('.answer-text'),
         badges: div.querySelector('.badges'),
@@ -259,32 +1170,46 @@
       };
     }
 
-    chatForm.onsubmit = async (e) => {
-      e.preventDefault();
-      const question = questionInput.value.trim();
-      if (!question) return;
-      const mode = document.getElementById('modeSelect').value;
-      const top_k = Number(document.getElementById('topKInput').value) || 4;
-      const useStream = document.getElementById('streamToggle').checked;
+    async function sendQuestion(question, overrideThreshold = null) {
+      const q = (question || '').trim();
+      if (!q) return;
+      const mode = $('modeSelect').value;
+      const model = $('modelSelect').value || undefined;
+      const top_k = Number($('topKInput').value) || 4;
+      const min_relevance = overrideThreshold !== null
+        ? Number(overrideThreshold)
+        : Number($('thresholdInput').value);
+      const useStream = $('streamToggle').checked;
 
       const u = document.createElement('div');
       u.className = 'msg user';
-      u.textContent = question;
-      messages.appendChild(u);
-      questionInput.value = '';
-      sendBtn.disabled = true;
+      u.textContent = q;
+      $('messages').appendChild(u);
+      $('question').value = '';
+      $('sendBtn').disabled = true;
 
       const bot = addBotBubble();
+      let fullText = '';
+      let cardMap = {};
+
+      const body = { question: q, mode, top_k, min_relevance };
+      if (model) body.model = model;
+      if (state.sourceFilter) body.source_filter = state.sourceFilter;
+
       try {
         if (useStream) {
           const res = await fetch('/chat/stream', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question, mode, top_k }),
+            body: JSON.stringify(body),
           });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const reader = res.body.getReader();
           const dec = new TextDecoder();
           let buf = '';
+          bot.text.classList.remove('typing');
+          bot.text.textContent = '';
+
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
@@ -298,15 +1223,24 @@
               const ev = evMatch[1];
               const payload = JSON.parse(dtMatch[1]);
               if (ev === 'citations') {
-                bot.badges.innerHTML = `<span class="badge ${payload.grounded ? 'grounded' : 'refused'}">${payload.grounded ? 'Grounded' : 'Low relevance / Refused'}</span><span class="badge">${payload.mode}</span><span class="badge">Retrieve: ${payload.retrieval_ms} ms</span>`;
-                renderCitations(bot.citations, payload.citations);
+                bot.badges.innerHTML =
+                  `<span class="badge ${payload.grounded ? 'grounded' : 'refused'}">${payload.grounded ? '✓ Grounded' : '⚠ Từ chối (độ liên quan thấp)'}</span>` +
+                  `<span class="badge">${escapeHtml(payload.mode)}</span>` +
+                  `<span class="badge">${escapeHtml(payload.model)}</span>` +
+                  `<span class="badge">Retrieve: ${payload.retrieval_ms} ms</span>`;
+                cardMap = renderCitations(bot.citations, payload.citations);
               } else if (ev === 'token') {
-                bot.text.textContent += payload.text;
-                messages.scrollTop = messages.scrollHeight;
+                fullText += payload.text;
+                bot.text.textContent = fullText;
+                $('messages').scrollTop = $('messages').scrollHeight;
               } else if (ev === 'done') {
-                bot.badges.innerHTML += `<span class="badge">Total: ${payload.total_ms} ms</span>`;
+                bot.badges.innerHTML +=
+                  `<span class="badge">Gen: ${payload.generation_ms} ms</span>` +
+                  `<span class="badge">Total: ${payload.total_ms} ms</span>`;
+                renderAnswerWithCitations(bot.text, fullText, cardMap);
               } else if (ev === 'error') {
-                bot.text.textContent += `\n[Lỗi]: ${payload.detail}`;
+                bot.text.textContent += `\n[Lỗi LLM]: ${payload.detail}`;
+                toast(`Lỗi Ollama: ${payload.detail}`, 'err');
               }
             }
           }
@@ -314,23 +1248,119 @@
           const res = await fetch('/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question, mode, top_k }),
+            body: JSON.stringify(body),
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || 'Request failed');
-          bot.text.textContent = data.answer;
-          bot.badges.innerHTML = `<span class="badge ${data.grounded ? 'grounded' : 'refused'}">${data.grounded ? 'Grounded' : 'Low relevance / Refused'}</span><span class="badge">${data.mode}</span><span class="badge">Retrieve: ${data.retrieval_ms} ms</span><span class="badge">Total: ${data.total_ms} ms</span>`;
-          renderCitations(bot.citations, data.citations);
+          bot.text.classList.remove('typing');
+          cardMap = renderCitations(bot.citations, data.citations);
+          renderAnswerWithCitations(bot.text, data.answer, cardMap);
+          bot.badges.innerHTML =
+            `<span class="badge ${data.grounded ? 'grounded' : 'refused'}">${data.grounded ? '✓ Grounded' : '⚠ Từ chối (độ liên quan thấp)'}</span>` +
+            `<span class="badge">${escapeHtml(data.mode)}</span>` +
+            `<span class="badge">${escapeHtml(data.model)}</span>` +
+            `<span class="badge">Retrieve: ${data.retrieval_ms} ms</span>` +
+            `<span class="badge">Gen: ${data.generation_ms} ms</span>` +
+            `<span class="badge">Total: ${data.total_ms} ms</span>`;
         }
       } catch (err) {
+        bot.text.classList.remove('typing');
         bot.text.textContent = `Lỗi kết nối: ${err.message}`;
+        toast(`Lỗi gửi câu hỏi: ${err.message}`, 'err');
       } finally {
-        sendBtn.disabled = false;
+        $('sendBtn').disabled = false;
+        $('messages').scrollTop = $('messages').scrollHeight;
       }
+    }
+
+    $('chatForm').onsubmit = (e) => {
+      e.preventDefault();
+      sendQuestion($('question').value);
     };
+
+    document.querySelectorAll('.prompt-chip').forEach((chip) => {
+      chip.onclick = () => {
+        const th = chip.dataset.threshold ? Number(chip.dataset.threshold) : null;
+        if (th !== null) {
+          toast(`Chạy test từ chối với ngưỡng min_relevance = ${th}`, 'warn');
+        }
+        sendQuestion(chip.dataset.prompt, th);
+      };
+    });
+
+    $('clearChatBtn').onclick = () => {
+      const welcome = $('messages').querySelector('.welcome');
+      $('messages').innerHTML = '';
+      if (welcome) $('messages').appendChild(welcome);
+      toast('Đã xóa lịch sử trò chuyện', 'info');
+    };
+
+    // Retrieval Lab
+    async function runLab() {
+      const query = $('labQuery').value.trim();
+      if (!query) {
+        toast('Hãy nhập truy vấn để so sánh', 'warn');
+        return;
+      }
+      const top_k = Number($('labTopK').value) || 4;
+      const modes = ['dense', 'bm25', 'hybrid'];
+      $('labRunBtn').disabled = true;
+
+      try {
+        const responses = await Promise.all(
+          modes.map((mode) =>
+            fetch('/search', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                query,
+                top_k,
+                mode,
+                source_filter: state.sourceFilter || null,
+              }),
+            }).then((r) => r.json())
+          )
+        );
+        modes.forEach((mode, idx) => {
+          const data = responses[idx];
+          $(`lat-${mode}`).textContent = `${data.latency_ms} ms`;
+          const box = $(`res-${mode}`);
+          if (!data.results?.length) {
+            box.className = 'empty-note';
+            box.textContent = 'Không có kết quả';
+            return;
+          }
+          box.className = '';
+          const maxScore = Math.max(...data.results.map((r) => r.score || 0), 0.0001);
+          box.innerHTML = data.results.map((c) => {
+            const pct = Math.min(100, Math.round(((c.score || 0) / maxScore) * 100));
+            const page = c.page ? `, tr.${c.page}` : '';
+            return `
+              <div class="cite-card" style="margin-bottom:8px;">
+                <div class="cite-head">
+                  <span>#${c.index} ${escapeHtml(c.source)}${escapeHtml(page)}</span>
+                  <span class="cite-scores">${c.score}</span>
+                </div>
+                <div class="cite-snip">${escapeHtml(c.snippet)}</div>
+                <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join('');
+        });
+      } catch (err) {
+        toast(`Lỗi so sánh: ${err.message}`, 'err');
+      } finally {
+        $('labRunBtn').disabled = false;
+      }
+    }
+    $('labRunBtn').onclick = runLab;
+    $('labQuery').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runLab();
+    });
 
     refreshStatus();
     refreshDocs();
+    refreshModels();
   </script>
 </body>
 </html>

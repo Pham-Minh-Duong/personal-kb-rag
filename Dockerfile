@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY src ./src
 COPY static ./static
-COPY data ./data
 COPY eval ./eval
+RUN mkdir -p /app/data
 
 EXPOSE 8000
 
